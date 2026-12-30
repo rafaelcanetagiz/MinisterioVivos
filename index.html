@@ -84,17 +84,17 @@ const listen=s=>L(s.yt||q(s.t+' '+s.a),'Ouvir');
 const tut=s=>['violão','teclado','guitarra'].map(i=>L(q(`tutorial ${i} ${s.t} ${s.a}`),'Tutorial de '+i)).join('');
 const opts=(a,sel)=>a.map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');
 const del=(k,i)=>`<button data-del="${k}" data-i="${i}">Excluir</button>`;
-function culto(c,i){
+function culto(c,i,ver){
 const list=c.songs.map(song).filter(Boolean),ids=list.map(s=>vid(s.yt||'')).filter(Boolean);
 const sug=db.songs.filter(s=>!c.songs.includes(s.id)&&s.g.some(g=>c.th.toLowerCase().includes(g))).sort((a,b)=>(last(a.id)||'').localeCompare(last(b.id)||'')).slice(0,4);
 return `<div class="box"><h3>${date(c.d)}, ${e(c.th)}</h3>
-${list.map((s,n)=>`<div class="row"><b>${n+1}. ${e(s.t)}</b> <span class="m">${e(s.a)} ${s.k?'Tom '+e(s.k):''}</span><br>${listen(s)}${isNew(s.id,c.d)?'<br><span class="m">Música nova: </span>'+tut(s):''}<br><button data-rm="${i}" data-n="${n}">Tirar</button></div>`).join('')}
-<p><select data-add="${i}"><option value="">Adicionar música</option>${db.songs.filter(s=>!c.songs.includes(s.id)).map(s=>`<option value="${e(s.id)}">${e(s.t)}</option>`).join('')}</select></p>
-${sug.length?'<p class="m">Sugestões para o tema: '+sug.map(s=>`<button data-sug="${i}" data-id="${e(s.id)}">+ ${e(s.t)}</button> `).join('')+'</p>':''}
+${list.map((s,n)=>`<div class="row"><b>${n+1}. ${e(s.t)}</b> <span class="m">${e(s.a)} ${s.k?'Tom '+e(s.k):''}</span><br>${listen(s)}${isNew(s.id,c.d)?'<br><span class="m">Música nova: </span>'+tut(s):''}${ver?'':`<br><button data-rm="${i}" data-n="${n}">Tirar</button>`}</div>`).join('')}
+${ver?'':`<p><select data-add="${i}"><option value="">Adicionar música</option>${db.songs.filter(s=>!c.songs.includes(s.id)).map(s=>`<option value="${e(s.id)}">${e(s.t)}</option>`).join('')}</select></p>`}
+${!ver&&sug.length?'<p class="m">Sugestões para o tema: '+sug.map(s=>`<button data-sug="${i}" data-id="${e(s.id)}">+ ${e(s.t)}</button> `).join('')+'</p>':''}
 ${ids.length?'<p>'+L('https://www.youtube.com/watch_videos?video_ids='+ids.join(','),'Abrir playlist no YouTube')+'</p>':'<p class="m">Cole os links do YouTube em Músicas para gerar a playlist.</p>'}
-<button data-copy="${i}">Copiar para o WhatsApp</button> ${del('cultos',i)}</div>`}
+<button data-copy="${i}">Copiar para o WhatsApp</button> ${ver?'':del('cultos',i)}</div>`}
 const views={
-'Início':()=>{const h=new Date().toLocaleDateString('en-CA'),c=sorted().find(c=>c.d>=h);return '<h2>Próximo culto</h2>'+(c?culto(c,db.cultos.indexOf(c))+resumo(c):'<p>Nenhum culto marcado. Crie o primeiro na aba Cultos.</p>')},
+'Início':()=>{const h=new Date().toLocaleDateString('en-CA'),c=sorted().find(c=>c.d>=h);return '<h2>Próximo culto</h2>'+(c?culto(c,db.cultos.indexOf(c),true)+resumo(c):'<p>Nenhum culto marcado. Crie o primeiro na aba Cultos.</p>')},
 'Cultos':()=>`<h2>Repertórios</h2><form data-f="culto"><input type="date" name="d" required><select name="th">${opts(TAGS)}</select><input name="tx" maxlength="80" placeholder="Ou escreva outro tema"><button class="p">Criar culto</button></form>${sorted().reverse().map(c=>culto(c,db.cultos.indexOf(c))).join('')}`,
 'Músicas':()=>`<h2>Acervo</h2><form data-f="song"><input name="t" placeholder="Música" required><input name="a" placeholder="Artista" required><input name="k" placeholder="Tom"><input name="yt" type="url" placeholder="Link do YouTube"><select name="g">${opts(TAGS)}</select><button class="p">Salvar música</button></form><p class="m">Para completar uma música, salve de novo com o mesmo nome.</p><select id="fil"><option value="">Todos os temas</option>${opts(TAGS,filter)}</select>${db.songs.map((s,i)=>filter&&!s.g.includes(filter)?'':`<div class="row"><b>${e(s.t)}</b> <span class="m">${e(s.a)} ${s.k?'Tom '+e(s.k):''}<br>${e(s.g.join(', '))}. ${last(s.id)?'Último culto: '+date(last(s.id)):'Ainda não usada'}</span><br>${listen(s)}${tut(s)}<br>${del('songs',i)}</div>`).join('')}`,
 'Radar':()=>`<h2>Músicas para conhecer</h2><p class="m">Selecionadas de listas de destaque de 2026 (consulta em dezembro). ${L(q('lançamentos gospel louvor esta semana'),'Ver lançamentos no YouTube')}</p>${RADAR.map((r,i)=>`<div class="row"><b>${r[0]}</b> <span class="m">${r[1]}. ${r[2].replace(',',', ')}</span><br>${L(q(r[0]+' '+r[1]),'Ouvir')} ${song(r[0])?'<span class="m">No acervo</span>':`<button data-radar="${i}">Adicionar ao acervo</button>`}</div>`).join('')}`,
