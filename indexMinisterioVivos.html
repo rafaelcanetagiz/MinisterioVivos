@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ministério de Louvor</title>
+<meta name="claude:search" content="Aplicativo para ministério de louvor: repertórios de cultos, biblioteca de músicas com sugestões por tema, playlists, tutoriais, músicos, escalas, devocionais e versículo da semana.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f3;--card:#fff;--ink:#13262f;--mute:#56707a;--line:#cfdadd;--deep:#10414f;--gold:#e0a63a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1a20;--card:#13262f;--ink:#e8eff1;--mute:#9bb3bb;--line:#2a444f;--deep:#0f3946;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c1a20;--card:#13262f;--ink:#e8eff1;--mute:#9bb3bb;--line:#2a444f;--deep:#0f3946;color-scheme:dark}
+*{box-sizing:inherit}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+header{background:var(--deep);color:#fff;padding:28px 18px}
+.w{max-width:760px;margin:auto}
+header p{font:400 clamp(1.4rem,5vw,2.1rem)/1.3 Fraunces,serif;margin:12px 0 4px}
+header small{color:var(--gold)}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 10px;background:var(--card)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mute);padding:12px 10px;white-space:nowrap}
+nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
+main{padding:18px}h2,h3{font-family:Fraunces,serif;margin:22px 0 8px}
+.row{padding:12px 0;border-bottom:1px solid var(--line)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
+.m{color:var(--mute);font-size:.9rem}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+button{cursor:pointer;font-weight:600}.p{background:var(--gold);border-color:var(--gold);color:#13262f}
+form{display:flex;flex-wrap:wrap;gap:8px}form>*{flex:1 1 150px}textarea{flex-basis:100%}
+a{color:inherit;margin-right:12px;text-decoration-color:var(--gold);text-underline-offset:3px}
+</style></head><body>
+<header><div class="w"><small>Versículo da semana</small><p id="v"></p><small id="vr"></small></div></header>
+<nav id="nav"></nav><main class="w" id="app"></main>
+<script>
+const TAGS=['adoração','gratidão','cruz','esperança','fé','serviço','santidade','avivamento'];
+const ROLES=['Ministro','Vocal','Violão','Guitarra','Teclado','Baixo','Bateria'];
+const S=(t,a,g)=>({id:t,t,a,g:g.split(','),k:'',yt:''});
+const RADAR=[['Ah, Jesus / Coração Igual ao Teu','Julliany Souza','adoração,santidade'],['Gratidão','fhop music','gratidão,adoração'],['Tudo É Perda','Felipe Rodrigues','santidade,cruz'],['A Cristo Seja a Glória','Julliany Souza e Gabriela Rocha','adoração'],['Não Me Deixe Esquecer','Valesca Mayssa','gratidão,fé'],['Um Novo Dia','Get Worship','esperança']];
+let db={songs:[S('Porque Ele Vive','Harpa Cristã','esperança,cruz'),S('Grandioso És Tu','Hino tradicional','adoração'),S('Te Agradeço','Diante do Trono','gratidão'),S('Deus de Promessas','Davi Sacer','fé,esperança'),S('Ninguém Explica Deus','Preto no Branco','adoração'),S('Santo Pra Sempre','Fernandinho','santidade,adoração')],cultos:[],team:[],devs:[
+{t:'Antes do microfone, o altar',r:'João 4:23-24',x:'O Pai procura adoradores, não apenas bons músicos. Antes do ensaio, separe um tempo a sós com Deus. O que se canta em público nasce do que se vive em secreto.\n\nPergunta: quando foi a última vez que você adorou sem tocar nada?'},
+{t:'Servir sem aparecer',r:'Marcos 10:43-45',x:'Jesus veio para servir. No louvor, servir é chegar no horário, estudar a música, afinar e, às vezes, tocar menos para a igreja cantar mais.\n\nPergunta: o que você pode fazer por um colega da equipe nesta semana?'},
+{t:'Excelência como oferta',r:'Salmo 33:3',x:'Tocar com habilidade é cuidado com aquilo que se oferece. Excelência não é perfeccionismo: é preparo com o coração em paz.\n\nPergunta: qual trecho você tem evitado estudar?'}]};
+const VERS=[['Servi ao Senhor com alegria; e apresentai-vos a ele com canto.','Salmo 100:2'],['Cantai-lhe um cântico novo; tocai bem e com júbilo.','Salmo 33:3'],['Deus é Espírito, e importa que os que o adoram o adorem em espírito e em verdade.','João 4:24'],['Tudo quanto tem fôlego louve ao Senhor.','Salmo 150:6']];
+let tab='Início',filter='';
+try{db=JSON.parse(localStorage.getItem('louvor'))||db}catch(e){}
+const save=()=>{try{localStorage.setItem('louvor',JSON.stringify(db))}catch(e){}render()};
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const q=s=>'https://www.youtube.com/results?search_query='+encodeURIComponent(s);
+const L=(u,n)=>`<a href="${e(u)}" target="_blank" rel="noopener">${n}</a>`;
+const song=id=>db.songs.find(s=>s.id===id);
+const date=d=>d.split('-').reverse().join('/');
+const sorted=()=>[...db.cultos].sort((a,b)=>a.d.localeCompare(b.d));
+const last=id=>sorted().filter(c=>c.songs.includes(id)).pop()?.d;
+const isNew=(id,d)=>!db.cultos.some(c=>c.d<d&&c.songs.includes(id));
+const vid=u=>(u.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/)||[])[1];
+const listen=s=>L(s.yt||q(s.t+' '+s.a),'Ouvir');
+const tut=s=>['violão','teclado','guitarra'].map(i=>L(q(`tutorial ${i} ${s.t} ${s.a}`),'Tutorial de '+i)).join('');
+const opts=(a,sel)=>a.map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');
+const del=(k,i)=>`<button data-del="${k}" data-i="${i}">Excluir</button>`;
+function culto(c,i){
+const list=c.songs.map(song).filter(Boolean),ids=list.map(s=>vid(s.yt||'')).filter(Boolean);
+const sug=db.songs.filter(s=>!c.songs.includes(s.id)&&s.g.includes(c.th)).sort((a,b)=>(last(a.id)||'').localeCompare(last(b.id)||'')).slice(0,4);
+return `<div class="box"><h3>${date(c.d)}, ${e(c.th)}</h3>
+${list.map((s,n)=>`<div class="row"><b>${n+1}. ${e(s.t)}</b> <span class="m">${e(s.a)} ${s.k?'Tom '+e(s.k):''}</span><br>${listen(s)}${isNew(s.id,c.d)?'<br><span class="m">Música nova: </span>'+tut(s):''}<br><button data-rm="${i}" data-n="${n}">Tirar</button></div>`).join('')}
+<p><select data-add="${i}"><option value="">Adicionar música</option>${db.songs.filter(s=>!c.songs.includes(s.id)).map(s=>`<option value="${e(s.id)}">${e(s.t)}</option>`).join('')}</select></p>
+${sug.length?'<p class="m">Sugestões para o tema: '+sug.map(s=>`<button data-sug="${i}" data-id="${e(s.id)}">+ ${e(s.t)}</button> `).join('')+'</p>':''}
+${ids.length?'<p>'+L('https://www.youtube.com/watch_videos?video_ids='+ids.join(','),'Abrir playlist no YouTube')+'</p>':'<p class="m">Cole os links do YouTube em Músicas para gerar a playlist.</p>'}
+<button data-copy="${i}">Copiar para o WhatsApp</button> ${del('cultos',i)}</div>`}
+const views={
+'Início':()=>{const h=new Date().toLocaleDateString('en-CA'),c=sorted().find(c=>c.d>=h);return '<h2>Próximo culto</h2>'+(c?culto(c,db.cultos.indexOf(c))+escala(c,db.cultos.indexOf(c)):'<p>Nenhum culto marcado. Crie o primeiro na aba Cultos.</p>')},
+'Cultos':()=>`<h2>Repertórios</h2><form data-f="culto"><input type="date" name="d" required><select name="th">${opts(TAGS)}</select><button class="p">Criar culto</button></form>${sorted().reverse().map(c=>culto(c,db.cultos.indexOf(c))).join('')}`,
+'Músicas':()=>`<h2>Acervo</h2><form data-f="song"><input name="t" placeholder="Música" required><input name="a" placeholder="Artista" required><input name="k" placeholder="Tom"><input name="yt" type="url" placeholder="Link do YouTube"><select name="g">${opts(TAGS)}</select><button class="p">Salvar música</button></form><p class="m">Para completar uma música, salve de novo com o mesmo nome.</p><select id="fil"><option value="">Todos os temas</option>${opts(TAGS,filter)}</select>${db.songs.map((s,i)=>filter&&!s.g.includes(filter)?'':`<div class="row"><b>${e(s.t)}</b> <span class="m">${e(s.a)} ${s.k?'Tom '+e(s.k):''}<br>${e(s.g.join(', '))}. ${last(s.id)?'Último culto: '+date(last(s.id)):'Ainda não usada'}</span><br>${listen(s)}${tut(s)}<br>${del('songs',i)}</div>`).join('')}`,
+'Radar':()=>`<h2>Músicas para conhecer</h2><p class="m">Selecionadas de listas de destaque de 2026 (consulta em dezembro). ${L(q('lançamentos gospel louvor esta semana'),'Ver lançamentos no YouTube')}</p>${RADAR.map((r,i)=>`<div class="row"><b>${r[0]}</b> <span class="m">${r[1]}. ${r[2].replace(',',', ')}</span><br>${L(q(r[0]+' '+r[1]),'Ouvir')} ${song(r[0])?'<span class="m">No acervo</span>':`<button data-radar="${i}">Adicionar ao acervo</button>`}</div>`).join('')}`,
+'Equipe':()=>`<h2>Músicos</h2><form data-f="member"><input name="n" placeholder="Nome" required>${'<select name="r">'+opts(ROLES)+'</select>'}<button class="p">Cadastrar</button></form><p class="m">Quem faz duas funções é cadastrado uma vez em cada.</p>${db.team.map((m,i)=>`<div class="row"><b>${e(m.n)}</b> <span class="m">${m.r}</span> ${del('team',i)}</div>`).join('')}<h2>Backup</h2><p class="m">Copie o texto para guardar ou levar a outro aparelho. Cole um backup e toque em Restaurar.</p><textarea id="bk" rows="4" style="width:100%">${e(JSON.stringify(db))}</textarea><button id="rs">Restaurar</button>`,
+'Devocionais':()=>`<h2>Devocionais</h2>${db.devs.map(d=>`<details class="box"><summary><b>${e(d.t)}</b> <span class="m">${e(d.r)}</span></summary><p style="white-space:pre-line">${e(d.x)}</p></details>`).join('')}<h3>Novo devocional</h3><form data-f="dev"><input name="t" placeholder="Título" required><input name="r" placeholder="Referência bíblica"><textarea name="x" rows="5" placeholder="Texto" required></textarea><button class="p">Publicar</button></form>`};
+function escala(c,i){return `<div class="box"><h3>Escala de ${date(c.d)}</h3>${ROLES.map(r=>`<p>${r}<br><select data-esc="${i}" data-r="${r}"><option value="">A definir</option>${db.team.filter(m=>m.r===r).map(m=>`<option ${c.team[r]===m.n?'selected':''}>${e(m.n)}</option>`).join('')}</select></p>`).join('')}</div>`}
+views['Escalas']=()=>'<h2>Escalas</h2>'+(sorted().reverse().map(c=>escala(c,db.cultos.indexOf(c))).join('')||'<p>Crie um culto e cadastre os músicos para montar a escala.</p>');
+function render(){
+const v=VERS[Math.floor((Date.now()/864e5+4)/7)%VERS.length];
+document.getElementById('v').textContent=v[0];document.getElementById('vr').textContent=v[1];
+document.getElementById('nav').innerHTML=['Início','Cultos','Músicas','Radar','Escalas','Equipe','Devocionais'].map(n=>`<button aria-current="${n===tab}" data-tab="${n}">${n}</button>`).join('');
+document.getElementById('app').innerHTML=views[tab]()}
+document.addEventListener('submit',ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(ev.target)),f=ev.target.dataset.f;
+if(f==='culto')db.cultos.push({...d,songs:[],team:{}});
+if(f==='song'){const s={...d,id:d.t,g:[d.g]},i=db.songs.findIndex(x=>x.id===d.t);i<0?db.songs.push(s):db.songs[i]=s}
+if(f==='member')db.team.push(d);if(f==='dev')db.devs.unshift(d);save()});
+document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;
+if(t.id==='fil'){filter=t.value;render()}
+if(d.add&&t.value){db.cultos[d.add].songs.push(t.value);save()}
+if(d.esc){db.cultos[d.esc].team[d.r]=t.value;save()}});
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.tab){tab=d.tab;render()}
+if(d.sug){db.cultos[d.sug].songs.push(d.id);save()}
+if(d.rm){db.cultos[d.rm].songs.splice(d.n,1);save()}
+if(d.radar){const r=RADAR[d.radar];db.songs.push(S(...r));save()}
+if(d.del){if(!b.ok){b.ok=1;b.textContent='Tocar de novo para excluir';return}db[d.del].splice(d.i,1);save()}
+if(d.copy){const c=db.cultos[d.copy],txt=`*Culto ${date(c.d)}* (${c.th})\n`+c.songs.map(song).filter(Boolean).map((s,n)=>`${n+1}. ${s.t} - ${s.a} ${s.k}\n${s.yt||q(s.t+' '+s.a)}`).join('\n')+'\n\n'+Object.entries(c.team).filter(x=>x[1]).map(x=>x.join(': ')).join('\n');
+const show=()=>{const a=document.createElement('textarea');a.value=txt;a.rows=8;a.style.width='100%';b.after(a);a.select()};
+navigator.clipboard?navigator.clipboard.writeText(txt).then(()=>b.textContent='Copiado',show):show()}
+if(b.id==='rs'){try{const n=JSON.parse(document.getElementById('bk').value);if(n.songs&&n.cultos&&n.team&&n.devs){db=n;save()}else b.textContent='Backup incompleto'}catch(x){b.textContent='Texto inválido'}}});
+render();
+</script></body></html>
