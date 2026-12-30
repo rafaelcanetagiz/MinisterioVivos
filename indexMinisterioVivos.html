@@ -28,7 +28,14 @@ a{color:inherit;margin-right:12px;text-decoration-color:var(--gold);text-underli
 </style></head><body>
 <header><div class="w"><small>Versículo da semana</small><p id="v"></p><small id="vr"></small></div></header>
 <nav id="nav"></nav><main class="w" id="app"></main>
+<div id="login" hidden style="max-width:340px;margin:32px auto;padding:18px;display:grid;gap:10px">
+<h2>Entrar</h2><input id="em" type="email" placeholder="E-mail" autocomplete="username"><input id="pw" type="password" placeholder="Senha" autocomplete="current-password"><button type="button" class="p" id="go">Entrar</button></div>
+<p id="st" role="status" style="text-align:center;margin:8px"></p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
+// Preencha com os dados do seu projeto (Supabase > Project Settings > API). Nunca use a chave secreta/service_role.
+const SUPABASE_URL='https://ypwajvctriktwdsfquje.supabase.co';
+const SUPABASE_KEY='sb_publishable_34kDSiXYRW55feCNfNBTTA_CQh3yuRB';
 const TAGS=['adoração','gratidão','cruz','esperança','fé','serviço','santidade','avivamento'];
 const ROLES=['Ministro','Vocal','Violão','Guitarra','Teclado','Baixo','Bateria'];
 const S=(t,a,g)=>({id:t,t,a,g:g.split(','),k:'',yt:''});
@@ -40,7 +47,24 @@ let db={songs:[S('Porque Ele Vive','Harpa Cristã','esperança,cruz'),S('Grandio
 const VERS=[['Servi ao Senhor com alegria; e apresentai-vos a ele com canto.','Salmo 100:2'],['Cantai-lhe um cântico novo; tocai bem e com júbilo.','Salmo 33:3'],['Deus é Espírito, e importa que os que o adoram o adorem em espírito e em verdade.','João 4:24'],['Tudo quanto tem fôlego louve ao Senhor.','Salmo 150:6']];
 let tab='Início',filter='';
 try{db=JSON.parse(localStorage.getItem('louvor'))||db}catch(e){}
-const save=()=>{try{localStorage.setItem('louvor',JSON.stringify(db))}catch(e){}render()};
+const save=()=>{if(sb)queue=queue.then(push);else try{localStorage.setItem('louvor',JSON.stringify(db))}catch(e){}render()};
+const sb=SUPABASE_URL&&SUPABASE_KEY?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+const KINDS=['songs','cultos','team','devs'],$=id=>document.getElementById(id);
+let snap={},queue=Promise.resolve(),ready=false;
+const fail=m=>{$('st').textContent=m};
+function rows(){const out={};KINDS.forEach(k=>db[k].forEach(x=>{x.uid=x.uid||x.id||(k==='devs'&&!ready?x.t:crypto.randomUUID());out[k+':'+x.uid]={id:k+':'+x.uid,tipo:k,dados:x}}));return out}
+// Envia só o que mudou, para uma pessoa não apagar o trabalho de outra.
+async function push(){if(!ready)return;const now=rows(),up=Object.values(now).filter(r=>snap[r.id]!==JSON.stringify(r.dados)),gone=Object.keys(snap).filter(id=>!now[id]);
+const sent=up.map(r=>[r.id,JSON.stringify(r.dados)]);
+if(up.length){const{error}=await sb.from('itens').upsert(up);if(error)return fail('Não salvou. Verifique a internet e faça outra alteração para tentar de novo.')}
+sent.forEach(([id,j])=>snap[id]=j);
+if(gone.length){const{error}=await sb.from('itens').delete().in('id',gone);if(error)return fail('Não excluiu. Tente de novo.');gone.forEach(id=>delete snap[id])}
+fail('')}
+async function pull(){const{data,error}=await sb.from('itens').select('*').range(0,4999);if(error)return fail('Não foi possível carregar os dados: '+error.message);
+if(!data.length){ready=false;snap={};rows();ready=true;return push()}
+if(Object.keys(rows()).some(id=>snap[id]!==undefined&&snap[id]!==JSON.stringify(rows()[id].dados)))await push();
+db={songs:[],cultos:[],team:[],devs:[]};snap={};data.forEach(r=>{db[r.tipo].push(r.dados);snap[r.id]=JSON.stringify(r.dados)});
+db.songs.sort((a,b)=>a.t.localeCompare(b.t));db.team.sort((a,b)=>a.n.localeCompare(b.n));ready=true;render()}
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const q=s=>'https://www.youtube.com/results?search_query='+encodeURIComponent(s);
 const L=(u,n)=>`<a href="${e(u)}" target="_blank" rel="noopener">${n}</a>`;
@@ -86,7 +110,7 @@ if(t.id==='fil'){filter=t.value;render()}
 if(d.add&&t.value){db.cultos[d.add].songs.push(t.value);save()}
 if(d.esc){db.cultos[d.esc].team[d.r]=t.value;save()}});
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.tab){tab=d.tab;render()}
+if(d.tab){tab=d.tab;render();if(sb)queue=queue.then(pull)}
 if(d.sug){db.cultos[d.sug].songs.push(d.id);save()}
 if(d.rm){db.cultos[d.rm].songs.splice(d.n,1);save()}
 if(d.radar){const r=RADAR[d.radar];db.songs.push(S(...r));save()}
@@ -95,5 +119,11 @@ if(d.copy){const c=db.cultos[d.copy],txt=`*Culto ${date(c.d)}* (${c.th})\n`+c.so
 const show=()=>{const a=document.createElement('textarea');a.value=txt;a.rows=8;a.style.width='100%';b.after(a);a.select()};
 navigator.clipboard?navigator.clipboard.writeText(txt).then(()=>b.textContent='Copiado',show):show()}
 if(b.id==='rs'){try{const n=JSON.parse(document.getElementById('bk').value);if(n.songs&&n.cultos&&n.team&&n.devs){db=n;save()}else b.textContent='Backup incompleto'}catch(x){b.textContent='Texto inválido'}}});
-render();
+async function start(){if(!sb){render();return}
+const{data}=await sb.auth.getSession(),on=!!data.session;
+$('login').hidden=on;$('nav').hidden=$('app').hidden=!on;
+if(!on){$('v').textContent=VERS[0][0];$('vr').textContent=VERS[0][1]}
+if(on){await pull();render()}}
+$('go').onclick=async()=>{fail('Entrando...');const{error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});if(error)return fail('E-mail ou senha incorretos.');fail('');start()};
+start();
 </script></body></html>
